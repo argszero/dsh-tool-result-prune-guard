@@ -1,0 +1,4 @@
+# One row: the guard wraps the tool-result pruner's own pruneSession.
+- insert:
+    - id: tool-result-prune-guard
+      name: '@argszero/dsh-tool-result-prune-guard'

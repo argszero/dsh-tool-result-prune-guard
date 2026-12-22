@@ -1,0 +1,67 @@
+{
+  "name": "@argszero/dsh-tool-result-prune-guard",
+  "version": "0.1.0",
+  "description": "Keeps instruction-bearing tool results out of head/middle/tail pruning. `@deepseek-ai/dsh-compaction-tool-result-pruner` treats every oversized tool/result as disposable text: when pressure compaction runs, a skill definition or workflow document that arrived as a tool result is cut to head + marker + tail, so rules in the removed middle stop reaching the model while the durable log still has them (discussion #16296). This plugin wraps the pruner service's own pruneSession on the instance and, when a protected result is present, calls that original method over a view of the session whose surface.nodes omits the protected seqs — the pruner still does all the pruning and writes the shadow-price events for every other result. A result is protected by tool name (default: skill), by a path pattern over the call arguments (default: SKILL.md), or by a content pattern. Zero runtime dependencies, fail-open, mode enforce | observe | off.",
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/index.d.ts",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/argszero/dsh-tool-result-prune-guard.git"
+  },
+  "homepage": "https://github.com/argszero/dsh-tool-result-prune-guard#readme",
+  "bugs": {
+    "url": "https://github.com/argszero/dsh-tool-result-prune-guard/issues"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "cordis",
+    "plugin",
+    "compaction",
+    "tool-result-pruner",
+    "skill",
+    "instructions",
+    "guard"
+  ],
+  "scripts": {
+    "test": "node --test \"test/*.spec.mjs\""
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24",
+    "dsh": ">=0.3.0-rc.1 <0.4.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.2.0 <5"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.2.1",
+    "@deepseek-ai/dsh-brand": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-compaction-tool-result-pruner": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-session": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-session-projection": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-token-meter": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-agent-loop-testkit": "0.3.0-rc.4"
+  }
+}
