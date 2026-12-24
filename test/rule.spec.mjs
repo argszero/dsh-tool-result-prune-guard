@@ -3,16 +3,19 @@ import { test } from 'node:test'
 
 import {
   argumentStrings,
+  createTriggerTracker,
   DEFAULTS,
   instanceOf,
   matchProtected,
   MODES,
   resolveSettings,
+  UNREAD_MODES,
 } from '../lib/index.js'
 
 test('default settings protect the skill tool and SKILL.md paths', () => {
   const settings = resolveSettings()
   assert.equal(settings.mode, 'enforce')
+  assert.equal(settings.unread, 'pressure')
   assert.equal(settings.log, true)
   assert.equal(settings.tools.has('skill'), true)
   assert.equal(settings.paths.some(pattern => pattern.test('/repo/.agents/skills/demo/SKILL.md')), true)
@@ -21,22 +24,26 @@ test('default settings protect the skill tool and SKILL.md paths', () => {
   assert.equal(settings.paths.some(pattern => pattern.test('/repo/src/skill.md')), false)
   assert.equal(DEFAULTS.contentPatterns.length, 0)
   assert.deepEqual([...MODES], ['enforce', 'observe', 'off'])
+  assert.deepEqual([...UNREAD_MODES], ['pressure', 'always', 'off'])
 })
 
 test('a config object may override every setting independently', () => {
   const settings = resolveSettings({
     mode: 'observe',
+    unread: 'always',
     tools: ['read', 'workflow'],
     paths: ['workflows/'],
     contentPatterns: ['^# Instructions'],
     log: false,
   })
   assert.equal(settings.mode, 'observe')
+  assert.equal(settings.unread, 'always')
   assert.equal(settings.log, false)
   assert.equal(settings.tools.has('skill'), false, 'a supplied tools list replaces the default')
   assert.equal(settings.tools.has('workflow'), true)
   assert.equal(settings.paths[0].test('docs/workflows/deploy.md'), true)
   assert.equal(settings.contentPatterns[0].test('# Instructions\nnever edit'), true)
+  assert.equal(resolveSettings({ unread: 'off' }).unread, 'off')
 })
 
 test('invalid configuration is refused at activation', () => {
@@ -45,6 +52,8 @@ test('invalid configuration is refused at activation', () => {
   assert.throws(() => resolveSettings('enforce'), /config must be an object/)
   assert.throws(() => resolveSettings({ threshold: 1 }), /unknown config key "threshold"/)
   assert.throws(() => resolveSettings({ mode: 'guard' }), /mode must be one of/)
+  assert.throws(() => resolveSettings({ unread: 'never' }), /unread must be one of/)
+  assert.throws(() => resolveSettings({ unread: true }), /unread must be one of/)
   assert.throws(() => resolveSettings({ tools: 'skill' }), /tools must be an array/)
   assert.throws(() => resolveSettings({ tools: [''] }), /tools must be an array/)
   assert.throws(() => resolveSettings({ paths: ['('] }), /invalid regular expression/)
@@ -111,4 +120,23 @@ test('instanceOf walks a view chain and stops at a plain object', () => {
   assert.equal(instanceOf(outer), real)
   assert.equal(instanceOf(real), real)
   assert.equal(instanceOf({ name: 'x' }).name, 'x')
+})
+
+test('a trigger tracker keeps one trigger per session object and ignores non-object keys', () => {
+  const tracker = createTriggerTracker()
+  const a = {}
+  const b = {}
+  assert.equal(tracker.get(a), undefined)
+  tracker.set(a, 'context-overflow')
+  tracker.set(b, 'pressure')
+  assert.equal(tracker.get(a), 'context-overflow')
+  assert.equal(tracker.get(b), 'pressure')
+  tracker.delete(a)
+  assert.equal(tracker.get(a), undefined)
+  assert.equal(tracker.get(b), 'pressure', 'deleting one session leaves the other')
+  for (const bad of [undefined, null, 'session', 42]) {
+    assert.equal(tracker.get(bad), undefined)
+    tracker.set(bad, 'pressure')
+    tracker.delete(bad)
+  }
 })
